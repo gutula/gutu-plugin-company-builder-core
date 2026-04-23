@@ -4,32 +4,24 @@
 
 ## Shipped Now
 
-- Exports 4 governed actions: `company.operating-models.publish`, `company.departments.upsert`, `company.roles.publish`, `company.work-intakes.submit`.
-- Exports staged revision, rollback, and template-install actions on top of the original Pack 0 work-intake surface.
-- Owns resource contracts for operating-model revisions, templates, and assignment summaries in addition to the core company surfaces.
-- Adds a company control room, a company builder, a department builder, and a governed zone launcher.
-- Composes AI runs, governed skills, retrieval diagnostics, release gates, collaboration issues, runtime sessions, connectors, routines, execution workspaces, workflow transitions, jobs, and notifications into a typed company operating model.
-- Routes Pack 0 work intakes into collaboration issues and resumable runtime sessions instead of leaving recovery and operator follow-up implicit.
-- Exports dedicated integration and migration verification lanes for approval completion, stale-knowledge recovery, blocked eval-gate recovery, collaboration/runtime linkage, and owned schema coverage.
-- Exposes queue pivots for blocked issues, inbox pressure, dead letters, and runtime policy warnings on top of Pack 0 work queues.
+- Exports 7 governed actions: `company.operating-models.publish`, `company.operating-models.stage`, `company.departments.upsert`, `company.roles.publish`, `company.work-intakes.submit`, `company.operating-models.rollback`, `company.templates.install`.
+- Owns 7 resource contracts: `company.operating-models`, `company.departments`, `company.roles`, `company.work-queues`, `company.operating-model-revisions`, `company.templates`, `company.assignment-summaries`.
+- Adds richer admin workspace contributions on top of the base UI surface.
+- Defines a durable data schema contract even though no explicit SQL helper module is exported.
 
 ## Current Gaps
 
-- The pack currently seeds a default operating model and queue fixtures; downstream products still need richer tenant provisioning flows.
-- Builder publish history is now represented in operating-model revisions, but tenant bootstrap and template rollout UX can go deeper.
-- Operator reporting can go deeper on approval pressure, release lineage, and stale-knowledge recovery trends.
-- Template catalogs and operating-model import/export remain shallow.
-- Pack 0 still depends on same-process runtime bridge behavior rather than a live external daemon fabric.
+- No standalone plugin-owned event, job, or workflow catalog is exported yet; compose it through actions, resources, and the surrounding Gutu runtime.
+- The repo does not yet export a domain parity catalog with owned entities, reports, settings surfaces, and exception queues.
 
 ## Recommended Next
 
-- Add emitted SQL migration assets and rollback helpers alongside the current schema-verification lane.
-- Broaden the intake regression matrix beyond the current approval completion, stale-knowledge recovery, and blocked eval-gate coverage.
-- Expose more explicit release lineage and promotion reporting for company-pack revisions.
-- Add richer department templates, import/export, and signed pack install flows for more business domains.
-- Add deeper trend and recovery reporting on top of the shipped board and runtime pivots.
+- Deepen operating-model diagnostics and release evidence as more teams rely on company-level builders to coordinate work.
+- Clarify pack-versioning and migration paths before broader third-party operating-model composition is introduced.
+- Broaden operating-model depth only where the current governed execution, queue, and department contracts have already stabilized.
+- Add richer cross-domain observability once operator teams depend on the composed company builder surfaces daily.
+- Promote important downstream reactions into explicit commands, jobs, or workflow steps instead of relying on implicit coupling.
 
 ## Later / Optional
 
-- Public portal or marketplace-facing builders after the operator-first control room hardens.
-- Out-of-process runtime handoff once the same-process contract surface is proven stable across tenants.
+- Vertical operating-model packs, richer staffing simulations, and external business system orchestration after the baseline pack stabilizes.

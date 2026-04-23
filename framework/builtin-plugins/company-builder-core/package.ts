@@ -5,6 +5,12 @@ export default definePackage({
   kind: "ai-pack",
   version: "0.1.0",
   displayName: "Company Builder Core",
+  defaultCategory: {
+    id: "ai_automation",
+    label: "AI & Automation",
+    subcategoryId: "operating_models",
+    subcategoryLabel: "Operating Models"
+  },
   description: "Pack 0 operating-model layer that composes governed AI execution into departments, queues, and company builders.",
   extends: [],
   dependsOn: [

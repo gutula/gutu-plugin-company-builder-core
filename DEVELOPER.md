@@ -1,20 +1,35 @@
 # Company Builder Core Developer Guide
 
+Pack 0 operating-model layer that composes governed AI execution into departments, queues, and company builders.
+
 **Maturity Tier:** `Hardened`
 
 ## Purpose And Architecture Role
 
-`company-builder-core` is Pack 0 on top of the governed AI core. It turns lower-level AI, workflow, eval, jobs, notification, knowledge, skills, collaboration, runtime bridge, integrations, automation, and execution primitives into a company-operating-model layer with departments, roles, queues, templates, revisions, and builder surfaces.
+Composes governed AI, issue, automation, workflow, and runtime primitives into operating-model packs, queues, and department-level execution surfaces.
+
+### This plugin is the right fit when
+
+- You need **operating models**, **department builders**, **governed AI execution** as a governed domain boundary.
+- You want to integrate through declared actions, resources, jobs, workflows, and UI surfaces instead of implicit side effects.
+- You need the host application to keep plugin boundaries honest through manifest capabilities, permissions, and verification lanes.
+
+### This plugin is intentionally not
+
+- Not a generic no-code company simulator or unrestricted agent swarm shell.
+- Not a replacement for the lower-level AI, workflow, integration, and audit primitives it composes.
 
 ## Repo Map
 
 | Path | Purpose |
 | --- | --- |
+| `package.json` | Root extracted-repo manifest, workspace wiring, and repo-level script entrypoints. |
 | `framework/builtin-plugins/company-builder-core` | Nested publishable plugin package. |
 | `framework/builtin-plugins/company-builder-core/src` | Runtime source, actions, resources, services, and UI exports. |
-| `framework/builtin-plugins/company-builder-core/tests` | Unit, contract, integration, and migration coverage. |
+| `framework/builtin-plugins/company-builder-core/tests` | Unit, contract, integration, and migration coverage where present. |
 | `framework/builtin-plugins/company-builder-core/docs` | Internal domain-doc source set kept in sync with this guide. |
-| `framework/builtin-plugins/company-builder-core/db/schema.ts` | Database schema contract for operating models, departments, roles, and queues. |
+| `framework/builtin-plugins/company-builder-core/db/schema.ts` | Database schema contract when durable state is owned. |
+| `framework/builtin-plugins/company-builder-core/src/postgres.ts` | SQL migration and rollback helpers when exported. |
 
 ## Manifest Contract
 
@@ -23,116 +38,188 @@
 | Package Name | `@plugins/company-builder-core` |
 | Manifest ID | `company-builder-core` |
 | Display Name | Company Builder Core |
+| Domain Group | Governed AI Operating Models |
+| Default Category | AI & Automation / Operating Models |
+| Version | `0.1.0` |
 | Kind | `ai-pack` |
 | Trust Tier | `first-party` |
 | Review Tier | `R1` |
+| Isolation Profile | `same-process-trusted` |
+| Framework Compatibility | ^0.1.0 |
+| Runtime Compatibility | bun>=1.3.12 |
+| Database Compatibility | postgres, sqlite |
 
 ## Dependency Graph And Capability Requests
 
 | Field | Value |
 | --- | --- |
-| Depends On | `auth-core`, `org-tenant-core`, `role-policy-core`, `audit-core`, `ai-skills-core`, `ai-core`, `ai-rag`, `ai-evals`, `issues-core`, `runtime-bridge-core`, `integration-core`, `automation-core`, `execution-workspaces-core`, `jobs-core`, `workflow-core`, `notifications-core` |
+| Depends On | `auth-core`, `org-tenant-core`, `role-policy-core`, `audit-core`, `ai-skills-core`, `ai-core`, `ai-rag`, `ai-evals`, `integration-core`, `issues-core`, `automation-core`, `execution-workspaces-core`, `jobs-core`, `workflow-core`, `notifications-core`, `runtime-bridge-core` |
 | Requested Capabilities | `ui.register.admin`, `api.rest.mount`, `data.write.company`, `jobs.execute.ai`, `workflow.execute.ai`, `notifications.enqueue.ai` |
 | Provides Capabilities | `company.operating-models`, `company.departments`, `company.roles`, `company.work-queues` |
 | Owns Data | `company.operating-models`, `company.departments`, `company.roles`, `company.work-queues` |
 
+### Dependency interpretation
+
+- Direct plugin dependencies describe package-level coupling that must already be present in the host graph.
+- Requested capabilities tell the host what platform services or sibling plugins this package expects to find.
+- Provided capabilities and owned data tell integrators what this package is authoritative for.
+
 ## Public Integration Surfaces
 
-| Type | ID | Notes |
+| Type | ID / Symbol | Access / Mode | Notes |
+| --- | --- | --- | --- |
+| Action | `company.operating-models.publish` | Permission: `company.operating-models.publish` | Idempotent<br>Audited |
+| Action | `company.operating-models.stage` | Permission: `company.operating-models.stage` | Idempotent<br>Audited |
+| Action | `company.departments.upsert` | Permission: `company.departments.upsert` | Idempotent<br>Audited |
+| Action | `company.roles.publish` | Permission: `company.roles.publish` | Idempotent<br>Audited |
+| Action | `company.work-intakes.submit` | Permission: `company.work-intakes.submit` | Idempotent<br>Audited |
+| Action | `company.operating-models.rollback` | Permission: `company.operating-models.rollback` | Idempotent<br>Audited |
+| Action | `company.templates.install` | Permission: `company.templates.install` | Idempotent<br>Audited |
+| Resource | `company.operating-models` | Portal disabled | Admin auto-CRUD enabled<br>Fields: `label`, `status`, `version`, `releaseGateStatus`, `updatedAt` |
+| Resource | `company.departments` | Portal disabled | Admin auto-CRUD enabled<br>Fields: `label`, `status`, `queueId`, `slaMinutes`, `activeIntakes`, `updatedAt` |
+| Resource | `company.roles` | Portal disabled | Admin auto-CRUD enabled<br>Fields: `label`, `status`, `capabilityCount`, `escalationQueue`, `updatedAt` |
+| Resource | `company.work-queues` | Portal disabled | Admin auto-CRUD enabled<br>Fields: `label`, `activeRuns`, `pendingApprovals`, `escalatedRuns`, `openIssues`, `blockedIssues`, `inboxItems`, `deadLetters`, `resumableSessions`, `runtimePolicyWarnings`, `knowledgeFreshness`, `evalGateStatus`, `updatedAt` |
+| Resource | `company.operating-model-revisions` | Portal disabled | Admin auto-CRUD enabled<br>Fields: `operatingModelId`, `revision`, `stage`, `owner`, `policyProfile`, `updatedAt` |
+| Resource | `company.templates` | Portal disabled | Admin auto-CRUD enabled<br>Fields: `label`, `sourceCatalog`, `status`, `signatureStatus`, `updatedAt` |
+| Resource | `company.assignment-summaries` | Portal disabled | Admin auto-CRUD enabled<br>Fields: `targetType`, `targetId`, `requiredSkillCount`, `optionalSkillCount`, `deniedSkillCount`, `agentProfileCount`, `updatedAt` |
+
+
+
+
+
+### UI Surface Summary
+
+| Surface | Present | Notes |
 | --- | --- | --- |
-| Action | `company.operating-models.publish` | Publishes a company operating model once release gating allows it. |
-| Action | `company.operating-models.stage` | Creates a staged operating-model revision with diff and test evidence. |
-| Action | `company.operating-models.rollback` | Rolls the operating model back to a prior published revision. |
-| Action | `company.departments.upsert` | Creates or updates department routing and SLA posture. |
-| Action | `company.roles.publish` | Publishes company and department roles. |
-| Action | `company.work-intakes.submit` | Runs the end-to-end company intake flow with retrieval, eval, workflow, AI, and notifications. |
-| Action | `company.templates.install` | Installs a signed company template into Pack 0 state. |
-| Resource | `company.operating-models` | Company operating-model registry. |
-| Resource | `company.operating-model-revisions` | Revision history with staged publish metadata and rollback targets. |
-| Resource | `company.departments` | Department registry and routing data. |
-| Resource | `company.roles` | Published role surface. |
-| Resource | `company.work-queues` | Queue health and pressure surface. |
-| Resource | `company.templates` | Template inventory and install status. |
-| Resource | `company.assignment-summaries` | Skill and agent-profile coverage summaries for departments and roles. |
-| Builder | `company-builder` | Operating-model builder under `/admin/tools/company-builder`. |
-| Builder | `department-builder` | Department builder under `/admin/tools/department-builder`. |
+| UI Surface | Yes | A bounded UI surface export is present. |
+| Admin Contributions | Yes | Additional admin workspace contributions are exported. |
+| Zone/Canvas Extension | Yes | A dedicated zone or canvas extension export exists. |
 
 ## Hooks, Events, And Orchestration
 
-- No plugin-local hook or event bus is exported.
-- Orchestration is intentionally expressed through typed service composition:
-  - skill and agent-profile state from `ai-skills-core`
-  - `retrieveTenantKnowledge` from `ai-rag`
-  - `submitAgentRun` and approval state from `ai-core`
-  - release-gate reads from `ai-evals`
-  - collaboration issues and resumable issue sessions from `issues-core`
-  - runtime registration and session preparation from `runtime-bridge-core`
-  - connector overview from `integration-core`
-  - routine overview from `automation-core`
-  - execution workspace overview from `execution-workspaces-core`
-  - job scheduling from `jobs-core`
-  - workflow transitions from `workflow-core`
-  - operator-visible messages from `notifications-core`
+This plugin should be integrated through **explicit commands/actions, resources, jobs, workflows, and the surrounding Gutu event runtime**. It must **not** be documented as a generic WordPress-style hook system unless such a hook API is explicitly exported.
+
+- No standalone plugin-owned lifecycle event feed is exported today.
+- No plugin-owned job catalog is exported today.
+- No plugin-owned workflow catalog is exported today.
+- Recommended composition pattern: invoke actions, read resources, then let the surrounding Gutu command/event/job runtime handle downstream automation.
 
 ## Storage, Schema, And Migration Notes
 
+- Database compatibility: `postgres`, `sqlite`
 - Schema file: `framework/builtin-plugins/company-builder-core/db/schema.ts`
-- Owned tables cover operating models, departments, roles, queue snapshots, operating-model revisions, templates, and assignment summaries.
-- Work intakes are currently persisted in the plugin state file while the contract surface settles, and each intake now carries typed collaboration issue and runtime session linkage.
-- Dedicated SQL migration helpers are not exported yet.
+- SQL helper file: `framework/builtin-plugins/company-builder-core/src/postgres.ts`
+- Migration lane present: Yes
+
+The plugin does not export a dedicated SQL helper module today. Treat the schema and resources as the durable contract instead of inventing undocumented SQL behavior.
 
 ## Failure Modes And Recovery
 
-- Duplicate submissions reuse the existing intake instead of creating duplicate work.
-- Duplicate submissions preserve the existing collaboration issue and runtime session linkage instead of forking operator context.
-- Cross-tenant submissions fail before queue mutation.
-- Blocked eval gates route work to recovery instead of silently continuing.
-- Retrieval failures or stale knowledge degrade into recovery with operator notification.
-- High-risk runs pause in `ai-core` approval state and surface back into company queues.
-- Missing required skill coverage routes work to recovery instead of selecting an unsafe profile.
-- Staged publishes refuse to proceed when builder evidence contains failing checks.
+- Action inputs can fail schema validation or permission evaluation before any durable mutation happens.
+- If downstream automation is needed, the host must add it explicitly instead of assuming this plugin emits jobs.
+- There is no separate lifecycle-event feed to rely on today; do not build one implicitly from internal details.
+- Schema regressions are expected to show up in the migration lane and should block shipment.
 
 ## Mermaid Flows
 
+### Primary Lifecycle
+
 ```mermaid
 flowchart LR
-  intake["Work intake"] --> classify["Classify in company workflow"]
-  classify --> retrieve["Retrieve governed knowledge"]
-  retrieve --> gate["Check release gate"]
-  gate --> issue["Create collaboration issue"]
-  issue --> run["Submit AI run and runtime session"]
-  run --> approve["Approval wait if required"]
-  approve --> verify["Verify or recover"]
-  verify --> queue["Update department queue state"]
-  queue --> release["Stage or publish operating-model revision"]
+  caller["Host or operator"] --> action["company.operating-models.publish"]
+  action --> validation["Schema + permission guard"]
+  validation --> service["Company Builder Core service layer"]
+  service --> state["company.operating-models"]
+  state --> ui["Admin contributions"]
 ```
+
+
 
 ## Integration Recipes
 
+### 1. Host wiring
+
 ```ts
-import {
+import { manifest, publishOperatingModelAction, OperatingModelResource, adminContributions, uiSurface } from "@plugins/company-builder-core";
+
+export const pluginSurface = {
   manifest,
   publishOperatingModelAction,
-  stageOperatingModelAction,
-  submitWorkIntakeAction,
-  adminContributions
-} from "@plugins/company-builder-core";
-
-console.log(manifest.id);
-console.log(publishOperatingModelAction.id);
-console.log(stageOperatingModelAction.id);
-console.log(submitWorkIntakeAction.id);
-console.log(adminContributions.builders.map((builder) => builder.id));
+  OperatingModelResource,
+  
+  
+  adminContributions,
+  uiSurface
+};
 ```
+
+Use this pattern when your host needs to register the plugin’s declared exports without reaching into internal file paths.
+
+### 2. Action-first orchestration
+
+```ts
+import { manifest, publishOperatingModelAction } from "@plugins/company-builder-core";
+
+console.log("plugin", manifest.id);
+console.log("action", publishOperatingModelAction.id);
+```
+
+- Prefer action IDs as the stable integration boundary.
+- Respect the declared permission, idempotency, and audit metadata instead of bypassing the service layer.
+- Treat resource IDs as the read-model boundary for downstream consumers.
+
+### 3. Cross-plugin composition
+
+- Compose this plugin through action invocations and resource reads.
+- If downstream automation becomes necessary, add it in the surrounding Gutu command/event/job runtime instead of assuming this plugin already exports a hook surface.
 
 ## Test Matrix
 
-- Root scripts: `bun run build`, `bun run typecheck`, `bun run lint`, `bun run test`, `bun run test:contracts`, `bun run test:integration`, `bun run test:migrations`, `bun run test:unit`, `bun run docs:check`
-- Unit focus: manifest stability, duplicate-intake behavior, cross-tenant rejection, publish/upsert flows, and queue collaboration/runtime metrics
-- Contract focus: company workspace, builder routes, zone launcher, embedded admin page
-- Integration focus: approval completion, stale-knowledge recovery, blocked eval-gate recovery, collaboration issue creation, and runtime-session linkage
+| Lane | Present | Evidence |
+| --- | --- | --- |
+| Build | Yes | `bun run build` |
+| Typecheck | Yes | `bun run typecheck` |
+| Lint | Yes | `bun run lint` |
+| Test | Yes | `bun run test` |
+| Unit | Yes | 2 file(s) |
+| Contracts | Yes | 2 file(s) |
+| Integration | Yes | 1 file(s) |
+| Migrations | Yes | 1 file(s) |
+
+### Verification commands
+
+- `bun run build`
+- `bun run typecheck`
+- `bun run lint`
+- `bun run test`
+- `bun run test:contracts`
+- `bun run test:integration`
+- `bun run test:migrations`
+- `bun run test:unit`
+- `bun run docs:check`
 
 ## Current Truth And Recommended Next
 
-- Current truth: Company Builder is an optional operating-model pack layered on the hardened AI core and the new skills, collaboration, runtime bridge, integration, automation, and execution surfaces.
-- Recommended next: deepen tenant provisioning, template install flows, staged rollout controls, and operator reporting on approval pressure, release lineage, stale-knowledge recovery, and runtime resume posture.
+### Current truth
+
+- Exports 7 governed actions: `company.operating-models.publish`, `company.operating-models.stage`, `company.departments.upsert`, `company.roles.publish`, `company.work-intakes.submit`, `company.operating-models.rollback`, `company.templates.install`.
+- Owns 7 resource contracts: `company.operating-models`, `company.departments`, `company.roles`, `company.work-queues`, `company.operating-model-revisions`, `company.templates`, `company.assignment-summaries`.
+- Adds richer admin workspace contributions on top of the base UI surface.
+- Defines a durable data schema contract even though no explicit SQL helper module is exported.
+
+### Current gaps
+
+- No standalone plugin-owned event, job, or workflow catalog is exported yet; compose it through actions, resources, and the surrounding Gutu runtime.
+- The repo does not yet export a domain parity catalog with owned entities, reports, settings surfaces, and exception queues.
+
+### Recommended next
+
+- Deepen operating-model diagnostics and release evidence as more teams rely on company-level builders to coordinate work.
+- Clarify pack-versioning and migration paths before broader third-party operating-model composition is introduced.
+- Broaden operating-model depth only where the current governed execution, queue, and department contracts have already stabilized.
+- Add richer cross-domain observability once operator teams depend on the composed company builder surfaces daily.
+- Promote important downstream reactions into explicit commands, jobs, or workflow steps instead of relying on implicit coupling.
+
+### Later / optional
+
+- Vertical operating-model packs, richer staffing simulations, and external business system orchestration after the baseline pack stabilizes.
